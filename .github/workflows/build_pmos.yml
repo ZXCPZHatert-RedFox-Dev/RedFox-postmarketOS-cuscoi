@@ -1,0 +1,76 @@
+name: Build postmarketOS 6.6 for Motorola Edge 50 Fusion (cuscoi)
+on:
+  workflow_dispatch:
+    inputs:
+      ui:
+        description: "Desktop UI (console, xfce4, phosh, plasma-mobile)"
+        required: true
+        default: "xfce4"
+permissions:
+  contents: write
+jobs:
+  build-pmos:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y python3 git openssl xz-utils curl
+
+      - name: Clone Programivan pmbootstrap
+        run: |
+          git clone --depth=1 https://github.com/Programivan/pmbootstrap.git ~/pmbootstrap
+          chmod +x ~/pmbootstrap/pmbootstrap.py
+
+      - name: Configure & Build postmarketOS (Linux 6.6.118)
+        run: |
+          mkdir -p ~/.config/pmbootstrap
+          cat << "EOF" > ~/.config/pmbootstrap/pmbootstrap.cfg
+          [pmbootstrap]
+          aports = /home/runner/.local/var/pmbootstrap/cache_git/pmaports
+          ccache_size = 5G
+          device = motorola-cuscoi
+          extra_packages = none
+          hostname = redfox-cuscoi
+          build_pkgs_on_install = True
+          is_default_channel = False
+          jobs = 4
+          kernel = downstream
+          keymap =
+          locale = C.UTF-8
+          mirror_alpine = http://alpinelinux.org
+          mirrors_postmarketos = http://postmarketos.org
+          nonfree_firmware = True
+          nonfree_userland = False
+          ssh_keys = False
+          ssh_key_glob = ~/.ssh/id_*.pub
+          sudo_timer = False
+          timezone = Europe/Moscow
+          ui = ${{ inputs.ui }}
+          ui_extras = False
+          user = redfox
+          work = /home/runner/.local/var/pmbootstrap
+          EOF
+          sed -i "s/^          //" ~/.config/pmbootstrap/pmbootstrap.cfg
+          ~/pmbootstrap/pmbootstrap.py -y config mirrors_postmarketos http://postmarketos.org
+          ~/pmbootstrap/pmbootstrap.py -y pull
+          ~/pmbootstrap/pmbootstrap.py -y install --no-fde --password redfox
+          ~/pmbootstrap/pmbootstrap.py -y export /tmp/pmos_out
+          ls -lh /tmp/pmos_out
+
+      - name: Compress & Publish GitHub Release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd /tmp/pmos_out
+          for f in *.img; do
+            [ -f "$f" ] && xz -T0 -6 "$f"
+          done
+          ls -lh /tmp/pmos_out
+          gh release create "pmos-${{ inputs.ui }}-v${{ github.run_number }}" /tmp/pmos_out/*             --repo "${{ github.repository }}"             --title "RedFox postmarketOS 6.6 (${{ inputs.ui }}) — Motorola Edge 50 Fusion (cuscoi) #${{ github.run_number }}"             --notes "## ⚠️ БЕТА-ВЕРСИЯ / ПОРТ PROGRAMIVAN (ЯДРО LINUX 6.6.118)
+Сборка мобильного Linux **postmarketOS** на свежем ядре **Linux 6.6.118** (оболочка **${{ inputs.ui }}**, логин: \`redfox\`, пароль: \`redfox\`) для **Motorola Edge 50 Fusion (\`cuscoi\`, SM7435)** на базе порта **Programivan/device-motorola-cuscoi**.
+> **Отказ от ответственности:** сборка выложена «как есть», без гарантий. Перед установкой сделайте полный бэкап разделов \`boot_a\`, \`init_boot_a\`, \`vendor_boot_a\` и \`super\`.
+
+### Инструкция по запуску (Слот A)
+1. Распакуйте скачанные архивы \`.img.xz\` (\`xz -d *.img.xz\`).
+2. Прошейте \`boot.img\` в \`boot_a\` и \`init_boot.img\` в \`init_boot_a\` через \`fastboot\`.
+3. Перезагрузитесь в \`fastboot reboot fastboot\` (\`fastbootd\`) и прошейте образ корневой системы \`motorola-cuscoi.img\` в \`system_a\`.
+4. После загрузки доступ по USB-сети (RNDIS): \`ssh redfox@172.16.42.1\` (пароль \`redfox\`)."             --prerelease
