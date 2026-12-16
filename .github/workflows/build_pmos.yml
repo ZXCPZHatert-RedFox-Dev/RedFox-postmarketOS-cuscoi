@@ -22,9 +22,10 @@ jobs:
         run: |
           mkdir -p ~/.config/pmbootstrap
           echo W3BtYm9vdHN0cmFwXQphcG9ydHMgPSAvaG9tZS9ydW5uZXIvLmxvY2FsL3Zhci9wbWJvb3RzdHJhcC9jYWNoZV9naXQvcG1hcG9ydHMKY2NhY2hlX3NpemUgPSA1RwpkZXZpY2UgPSBtb3Rvcm9sYS1jdXNjb2kKZXh0cmFfcGFja2FnZXMgPSBub25lCmhvc3RuYW1lID0gcmVkZm94LWN1c2NvaQpidWlsZF9wa2dzX29uX2luc3RhbGwgPSBUcnVlCmlzX2RlZmF1bHRfY2hhbm5lbCA9IEZhbHNlCmpvYnMgPSA0Cmtlcm5lbCA9IGRvd25zdHJlYW0Ka2V5bWFwID0KbG9jYWxlID0gQy5VVEYtOAptaXJyb3JfYWxwaW5lID0gaHR0cDovL2RsLWNkbi5hbHBpbmVsaW51eC5vcmcvYWxwaW5lLwptaXJyb3JzX3Bvc3RtYXJrZXRvcyA9IGh0dHA6Ly9taXJyb3IucG9zdG1hcmtldG9zLm9yZy9wb3N0bWFya2V0b3MvCm5vbmZyZWVfZmlybXdhcmUgPSBUcnVlCm5vbmZyZWVfdXNlcmxhbmQgPSBGYWxzZQpzc2hfa2V5cyA9IEZhbHNlCnNzaF9rZXlfZ2xvYiA9IH4vLnNzaC9pZF8qLnB1YgpzdWRvX3RpbWVyID0gRmFsc2UKdGltZXpvbmUgPSBFdXJvcGUvTW9zY293CnVpID0gX19VSV9fCnVpX2V4dHJhcyA9IEZhbHNlCnVzZXIgPSByZWRmb3gKd29yayA9IC9ob21lL3J1bm5lci8ubG9jYWwvdmFyL3BtYm9vdHN0cmFwCg== | base64 -d | sed "s/__UI__/${{ inputs.ui }}/g" > ~/.config/pmbootstrap/pmbootstrap.cfg
-          ~/pmbootstrap/pmbootstrap.py -y pull
-          ~/pmbootstrap/pmbootstrap.py -y install --no-fde --password redfox
-          ~/pmbootstrap/pmbootstrap.py -y export /tmp/pmos_out
+          PMB="python3 /home/runner/pmbootstrap/pmbootstrap.py -c /home/runner/.config/pmbootstrap/pmbootstrap.cfg -y"
+          $PMB pull
+          $PMB install --no-fde --password redfox
+          $PMB export /tmp/pmos_out
       - name: Compress and Publish GitHub Release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
