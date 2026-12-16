@@ -3,9 +3,9 @@ on:
   workflow_dispatch:
     inputs:
       ui:
-        description: "Desktop UI (console, xfce4, phosh, plasma-mobile)"
+        description: Desktop UI (console, xfce4, phosh, plasma-mobile)
         required: true
-        default: "xfce4"
+        default: xfce4
 permissions:
   contents: write
 jobs:
@@ -14,63 +14,23 @@ jobs:
     steps:
       - name: Install dependencies
         run: sudo apt-get update && sudo apt-get install -y python3 git openssl xz-utils curl
-
       - name: Clone Programivan pmbootstrap
         run: |
           git clone --depth=1 https://github.com/Programivan/pmbootstrap.git ~/pmbootstrap
           chmod +x ~/pmbootstrap/pmbootstrap.py
-
-      - name: Configure & Build postmarketOS (Linux 6.6.118)
+      - name: Configure and Build postmarketOS (Linux 6.6.118)
         run: |
           mkdir -p ~/.config/pmbootstrap
-          cat << "EOF" > ~/.config/pmbootstrap/pmbootstrap.cfg
-          [pmbootstrap]
-          aports = /home/runner/.local/var/pmbootstrap/cache_git/pmaports
-          ccache_size = 5G
-          device = motorola-cuscoi
-          extra_packages = none
-          hostname = redfox-cuscoi
-          build_pkgs_on_install = True
-          is_default_channel = False
-          jobs = 4
-          kernel = downstream
-          keymap =
-          locale = C.UTF-8
-          mirror_alpine = http://alpinelinux.org
-          mirrors_postmarketos = http://postmarketos.org
-          nonfree_firmware = True
-          nonfree_userland = False
-          ssh_keys = False
-          ssh_key_glob = ~/.ssh/id_*.pub
-          sudo_timer = False
-          timezone = Europe/Moscow
-          ui = ${{ inputs.ui }}
-          ui_extras = False
-          user = redfox
-          work = /home/runner/.local/var/pmbootstrap
-          EOF
-          sed -i "s/^          //" ~/.config/pmbootstrap/pmbootstrap.cfg
-          ~/pmbootstrap/pmbootstrap.py -y config mirrors_postmarketos http://postmarketos.org
+          printf "%s
+" "[pmbootstrap]" "aports = /home/runner/.local/var/pmbootstrap/cache_git/pmaports" "ccache_size = 5G" "device = motorola-cuscoi" "extra_packages = none" "hostname = redfox-cuscoi" "build_pkgs_on_install = True" "is_default_channel = False" "jobs = 4" "kernel = downstream" "keymap =" "locale = C.UTF-8" "mirror_alpine = http://alpinelinux.org" "mirrors_postmarketos = http://postmarketos.org" "nonfree_firmware = True" "nonfree_userland = False" "ssh_keys = False" "ssh_key_glob = ~/.ssh/id_*.pub" "sudo_timer = False" "timezone = Europe/Moscow" "ui = ${{ inputs.ui }}" "ui_extras = False" "user = redfox" "work = /home/runner/.local/var/pmbootstrap" > ~/.config/pmbootstrap/pmbootstrap.cfg
           ~/pmbootstrap/pmbootstrap.py -y pull
           ~/pmbootstrap/pmbootstrap.py -y install --no-fde --password redfox
           ~/pmbootstrap/pmbootstrap.py -y export /tmp/pmos_out
-          ls -lh /tmp/pmos_out
-
-      - name: Compress & Publish GitHub Release
+      - name: Compress and Publish GitHub Release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cd /tmp/pmos_out
-          for f in *.img; do
-            [ -f "$f" ] && xz -T0 -6 "$f"
-          done
-          ls -lh /tmp/pmos_out
-          gh release create "pmos-${{ inputs.ui }}-v${{ github.run_number }}" /tmp/pmos_out/*             --repo "${{ github.repository }}"             --title "RedFox postmarketOS 6.6 (${{ inputs.ui }}) — Motorola Edge 50 Fusion (cuscoi) #${{ github.run_number }}"             --notes "## ⚠️ БЕТА-ВЕРСИЯ / ПОРТ PROGRAMIVAN (ЯДРО LINUX 6.6.118)
-Сборка мобильного Linux **postmarketOS** на свежем ядре **Linux 6.6.118** (оболочка **${{ inputs.ui }}**, логин: \`redfox\`, пароль: \`redfox\`) для **Motorola Edge 50 Fusion (\`cuscoi\`, SM7435)** на базе порта **Programivan/device-motorola-cuscoi**.
-> **Отказ от ответственности:** сборка выложена «как есть», без гарантий. Перед установкой сделайте полный бэкап разделов \`boot_a\`, \`init_boot_a\`, \`vendor_boot_a\` и \`super\`.
-
-### Инструкция по запуску (Слот A)
-1. Распакуйте скачанные архивы \`.img.xz\` (\`xz -d *.img.xz\`).
-2. Прошейте \`boot.img\` в \`boot_a\` и \`init_boot.img\` в \`init_boot_a\` через \`fastboot\`.
-3. Перезагрузитесь в \`fastboot reboot fastboot\` (\`fastbootd\`) и прошейте образ корневой системы \`motorola-cuscoi.img\` в \`system_a\`.
-4. После загрузки доступ по USB-сети (RNDIS): \`ssh redfox@172.16.42.1\` (пароль \`redfox\`)."             --prerelease
+          for f in *.img; do [ -f "$f" ] && xz -T0 -6 "$f"; done
+          echo IyMg4pqg77iPINCR0JXQotCQLdCS0JXQoNCh0JjQryAvINCf0J7QoNCiIFBST0dSQU1JVkFOICjQr9CU0KDQniBMSU5VWCA2LjYuMTE4KQrQodCx0L7RgNC60LAg0LzQvtCx0LjQu9GM0L3QvtCz0L4gTGludXggKipwb3N0bWFya2V0T1MqKiDQvdCwINGB0LLQtdC20LXQvCDRj9C00YDQtSAqKkxpbnV4IDYuNi4xMTgqKiAo0LvQvtCz0LjQvTogYHJlZGZveGAsINC/0LDRgNC+0LvRjDogYHJlZGZveGApINC00LvRjyAqKk1vdG9yb2xhIEVkZ2UgNTAgRnVzaW9uIChgY3VzY29pYCwgU003NDM1KSoqINC90LAg0LHQsNC30LUg0L/QvtGA0YLQsCAqKlByb2dyYW1pdmFuL2RldmljZS1tb3Rvcm9sYS1jdXNjb2kqKi4KPiAqKtCe0YLQutCw0Lcg0L7RgiDQvtGC0LLQtdGC0YHRgtCy0LXQvdC90L7RgdGC0Lg6Kiog0YHQsdC+0YDQutCwINCy0YvQu9C+0LbQtdC90LAgwqvQutCw0Log0LXRgdGC0YzCuywg0LHQtdC3INCz0LDRgNCw0L3RgtC40LkuINCf0LXRgNC10LQg0YPRgdGC0LDQvdC+0LLQutC+0Lkg0YHQtNC10LvQsNC50YLQtSDQv9C+0LvQvdGL0Lkg0LHRjdC60LDQvyDRgNCw0LfQtNC10LvQvtCyIGBib290X2FgLCBgaW5pdF9ib290X2FgLCBgdmVuZG9yX2Jvb3RfYWAg0LggYHN1cGVyYC4KCiMjIyDQmNC90YHRgtGA0YPQutGG0LjRjyDQv9C+INC30LDQv9GD0YHQutGDICjQodC70L7RgiBBKQoxLiDQoNCw0YHQv9Cw0LrRg9C50YLQtSDRgdC60LDRh9Cw0L3QvdGL0LUg0LDRgNGF0LjQstGLIGAuaW1nLnh6YCAoYHh6IC1kICouaW1nLnh6YCkuCjIuINCf0YDQvtGI0LXQudGC0LUgYGJvb3QuaW1nYCDQsiBgYm9vdF9hYCDQuCBgaW5pdF9ib290LmltZ2Ag0LIgYGluaXRfYm9vdF9hYCDRh9C10YDQtdC3IGBmYXN0Ym9vdGAuCjMuINCf0LXRgNC10LfQsNCz0YDRg9C30LjRgtC10YHRjCDQsiBgZmFzdGJvb3QgcmVib290IGZhc3Rib290YCAoYGZhc3Rib290ZGApINC4INC/0YDQvtGI0LXQudGC0LUg0L7QsdGA0LDQtyDQutC+0YDQvdC10LLQvtC5INGB0LjRgdGC0LXQvNGLIGBtb3Rvcm9sYS1jdXNjb2kuaW1nYCDQsiBgc3lzdGVtX2FgLgo0LiDQn9C+0YHQu9C1INC30LDQs9GA0YPQt9C60Lgg0LTQvtGB0YLRg9C/INC/0L4gVVNCLdGB0LXRgtC4IChSTkRJUyk6IGBzc2ggcmVkZm94QDE3Mi4xNi40Mi4xYCAo0L/QsNGA0L7Qu9GMIGByZWRmb3hgKS4K | base64 -d > /tmp/notes.md
+          gh release create "pmos-${{ inputs.ui }}-v${{ github.run_number }}" /tmp/pmos_out/* --repo "${{ github.repository }}" --title "RedFox postmarketOS 6.6 (${{ inputs.ui }}) — cuscoi #${{ github.run_number }}" --notes-file /tmp/notes.md --prerelease
